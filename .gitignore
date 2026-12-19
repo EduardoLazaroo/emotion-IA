@@ -1,5 +1,13 @@
 # Python
 __pycache__/
+*.pyc
+venv/
+.venv/
+
+# Variáveis de ambiente
 .env
 .env.*
-venv
+!.env.example
+
+# Sistema
+.DS_Store
