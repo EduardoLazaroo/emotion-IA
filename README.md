@@ -1,10 +1,30 @@
-# 🎵 Emotionfy (Emotion-IA) – Sinestesia Musical, Análise Afetiva e Geração Visual com IA
+# Emotionfy (Emotion-IA) — Análise emocional de letras e geração de imagens com IA
 
 **Emotionfy** é uma plataforma distribuída de sinestesia computacional que transforma a música atualmente reproduzida pelo usuário no **Spotify** em uma experiência visual e emocional personalizada. O sistema orquestra um **API Gateway** com autenticação OAuth 2.0, um extrator de letras musicais com web scraping no **Genius**, e um **microserviço dedicado de inteligência artificial** que decompõe a letra em 8 dimensões afetivas via **OpenAI GPT**, sintetizando obras artísticas geradas em tempo real com **DALL-E 3**.
 
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![Spotify](https://img.shields.io/badge/Spotify_Web_API-OAuth_2.0-1DB954?logo=spotify&logoColor=white)](https://developer.spotify.com/)
+[![OpenAI](https://img.shields.io/badge/OpenAI-GPT--3.5_%7C_DALL--E_3-412991?logo=openai&logoColor=white)](https://platform.openai.com/)
+[![License](https://img.shields.io/badge/Licença-MIT-green)](LICENSE)
+
+> Contexto: projeto pessoal de estudo desenvolvido em maio de 2025, integrando APIs de terceiros (Spotify, Genius e OpenAI).
+
+## Sobre
+
+A ideia é responder a uma pergunta simples: que imagem combina com a música que estou ouvindo agora? O usuário faz login com a conta do Spotify, a aplicação descobre a faixa em reprodução, busca a letra no Genius e envia o texto para um serviço de IA. Esse serviço pede ao GPT uma leitura estruturada da letra (emoção, cores, tema, tom, mensagem, recursos estilísticos e palavras-chave) e usa essas respostas para montar o prompt de uma imagem no DALL-E 3.
+
+O projeto foi dividido em dois processos Flask: o gateway web (porta 5000), que cuida do OAuth, da sessão e da interface, e o serviço de IA (porta 5001), que concentra as chamadas à OpenAI. O gateway repassa as requisições de análise e geração para o serviço de IA. A resposta do GPT segue um formato fixo e é convertida em campos com expressões regulares.
+
+## Demonstração
+
+![Painel do Emotionfy](docs/screenshots/01-painel.png)
+
+> A captura mostra o template da tela principal renderizado localmente com um perfil de exemplo. A tela real só aparece depois do login no Spotify, e a análise e a imagem dependem das chaves da OpenAI e do Genius, que não foram usadas nesta revisão.
+
 ---
 
-## 🏛️ Arquitetura Distribuída do Sistema
+## Arquitetura Distribuída do Sistema
 
 O sistema é dividido em dois serviços cooperantes desacoplados e três integrações com provedores de nuvem:
 
@@ -25,7 +45,7 @@ O sistema é dividido em dois serviços cooperantes desacoplados e três integra
 
 ---
 
-## 🎨 Pipeline de Sinestesia Emocional (Decomposição 8D)
+## Pipeline de Sinestesia Emocional (Decomposição 8D)
 
 A extração semântica transforma versos musicais em tensores semânticos distribuídos em 8 dimensões estruturadas:
 
@@ -42,9 +62,11 @@ A extração semântica transforma versos musicais em tensores semânticos distr
 
 ---
 
-## 📊 Validação Experimental e Evidências Reais
+## Validação
 
-A arquitetura completa foi submetida a testes integrados usando o TestClient do Flask:
+Nesta revisão, com o test client do Flask e sem chamar APIs externas: `GET /` → 302 para `/login`; `GET /login` → 302 para a autorização do Spotify; `GET /callback` sem código → 400; `GET /current-track` sem sessão → 401; `POST /analisar-letra` sem texto → 400; `POST /gerar-imagem` sem análise prévia → 400.
+
+O log de uma validação anterior, que também incluiu uma análise de letra, está resumido abaixo:
 
 - **Microserviço de IA (Porta 5001)**:
   - Validação de payload: Requisição vazia rejeitada corretamente com **HTTP 400** (`error: Campo 'texto' é obrigatório`);
@@ -62,7 +84,7 @@ Os registros completos da execução estão disponíveis em [`evidencias/log_exe
 
 ---
 
-## 🛠️ Tecnologias e Dependências
+## Tecnologias e Dependências
 
 | Módulo | Tecnologias | Papel na Solução |
 | :--- | :--- | :--- |
@@ -70,27 +92,27 @@ Os registros completos da execução estão disponíveis em [`evidencias/log_exe
 | **Microserviço IA** | Flask, Flask-CORS, OpenAI SDK, Regex | Extração de sentimento e síntese DALL-E 3 |
 | **Autenticação & Streaming** | Spotify Web API & OAuth 2.0 | Identificação de usuário e faixa em execução |
 | **Extração de Letras** | Genius API & BeautifulSoup 4 (`bs4`) | Localização e raspagem de letras |
-| **Modelos de IA** | OpenAI GPT-3.5/GPT-4o & DALL-E 3 | Análise lírica e geração de imagem de alta definição |
+| **Modelos de IA** | OpenAI `gpt-3.5-turbo` & `dall-e-3` | Análise lírica e geração de imagem de alta definição |
 | **Frontend** | HTML5, CSS customizado (Spotify Dark), JS | Interface imersiva de usuário |
 
 ---
 
-## 🚀 Como Executar o Projeto
+## Como Executar o Projeto
+
+### Pré-requisitos
+- Python 3.10+
+- Um app criado no [Spotify for Developers](https://developer.spotify.com/dashboard) com o Redirect URI `http://127.0.0.1:5000/callback`
+- Token da API do [Genius](https://genius.com/api-clients) e chave da OpenAI
 
 ### 1. Instalar Dependências
 ```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
 ### 2. Configurar Variáveis de Ambiente (`.env`)
-Crie um arquivo `.env` na raiz do projeto:
-```env
-CLIENT_ID=seu_spotify_client_id
-CLIENT_SECRET=seu_spotify_client_secret
-REDIRECT_URI=http://localhost:5000/callback
-GENIUS_API_TOKEN=seu_genius_api_token
-OPENAI_API_KEY=sua_openai_api_key
-```
+Copie [`.env.example`](.env.example) para `.env` e preencha `CLIENT_ID`, `CLIENT_SECRET`, `REDIRECT_URI`, `GENIUS_API_TOKEN`, `OPENAI_API_KEY` e `FLASK_SECRET_KEY` (chave de sessão do Flask).
 
 ### 3. Iniciar os Serviços
 Em um terminal, inicie o Microserviço de IA (porta 5001):
@@ -103,4 +125,32 @@ Em outro terminal, inicie o Gateway Web (porta 5000):
 python main.py
 ```
 
-Acesse `http://localhost:5000` e autentique sua conta Spotify para iniciar a experiência sinestésica.
+Acesse `http://127.0.0.1:5000` e autentique sua conta Spotify para iniciar a experiência sinestésica.
+
+---
+
+## Estrutura do projeto
+
+```text
+emotion-IA/
+├── main.py              # Gateway web (porta 5000)
+├── analise.py           # Serviço de IA (porta 5001): análise da letra, imagem e download
+├── app/
+│   ├── __init__.py      # Criação do app Flask
+│   ├── config.py        # Variáveis do Spotify
+│   ├── routes.py        # Login, callback, faixa atual, Genius e proxy para o serviço de IA
+│   ├── spotify.py       # Chamadas à Spotify Web API
+│   ├── genius.py        # Busca e extração de letras
+│   └── templates/index.html
+└── evidencias/          # Diagramas e log de validação
+```
+
+Materiais de apresentação: [`APRESENTACAO.md`](APRESENTACAO.md) e [`Emotion_IA_Relatorio_Publicacao.docx`](Emotion_IA_Relatorio_Publicacao.docx).
+
+## Autor
+
+**Eduardo Lázaro** — [GitHub](https://github.com/EduardoLazaroo) · [LinkedIn](https://www.linkedin.com/in/eduardo-lazaro666/)
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).
